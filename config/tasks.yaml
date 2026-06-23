@@ -1,0 +1,276 @@
+content_harvesting_task:
+  description: >
+    Find recent and credible news articles about {topic}.
+
+    Complete the work in this order:
+
+    1. Use the search tool to search for recent news about {topic}.
+
+    2. Use focused searches that include the topic and recency terms such as:
+       - latest
+       - today
+       - breaking
+       - recent developments
+
+    3. Review the search results and select no more than 5 strong article
+       candidates from credible and diverse publishers.
+
+    4. Select only individual news-article URLs.
+
+       Reject:
+       - Homepages
+       - Search-results pages
+       - Topic pages
+       - Tag pages
+       - Category pages
+       - Section indexes
+       - Video-only pages
+       - Live blogs without a clear standalone story
+
+    5. Call the scrape tool separately for every selected URL.
+
+       The scrape tool must return SCRAPE_SUCCESS before the article may be
+       included. Reject every result marked SCRAPE_FAILED.
+
+    6. Prefer articles published within the last 48 hours. When fewer than
+       three credible articles are available, you may include older background
+       articles, but clearly label them as background.
+
+    7. Remove duplicate and near-duplicate coverage. Multiple publishers may
+       be retained when they provide meaningfully different reporting.
+
+    8. For every accepted article, record:
+       - Exact title returned by the scraper
+       - Publisher
+       - Publication date
+       - Exact URL
+       - Category
+       - Credibility score from 1 to 10
+       - Relevance score from 1 to 10
+       - A factual evidence section based on the scraped article text
+
+    Never invent or repair a missing URL, headline, publisher, date,
+    quotation, statistic, or article detail.
+
+  expected_output: >
+    A markdown document with this structure:
+
+    # News Articles Collection: {topic}
+
+    **Collection Summary**
+    - Search results reviewed:
+    - Articles successfully scraped:
+    - Articles accepted:
+    - Failed pages rejected:
+    - Duplicates removed:
+    - Publishers represented:
+    - Search queries used:
+    - Collection date:
+
+    ---
+
+    ## Article 1: [Exact article headline]
+
+    **Source:** [Publisher]
+    **Date:** [Publication date]
+    **URL:** [Exact URL]
+    **Category:** [Category]
+    **Credibility Score:** [1-10]
+    **Relevance Score:** [1-10]
+
+    ### Article Evidence
+
+    Provide approximately 150 to 300 words of factual article evidence.
+    Include the main development, participants, supported numbers, and
+    important context. Do not include unsupported information.
+
+    ---
+
+    Repeat for every accepted article.
+
+    When no article successfully passes the requirements, state clearly that
+    no qualifying articles were collected instead of inventing results.
+
+  agent: news_hunter_agent
+  markdown: true
+  output_file: output/content_harvest.md
+  create_directory: true
+
+summarization_task:
+  description: >
+    Summarize every accepted article from the content-harvesting task.
+
+    Use only the article evidence supplied in the previous task's context.
+    Do not perform a new search and do not scrape additional URLs.
+
+    Preserve each article's exact:
+    - Headline
+    - Publisher
+    - Publication date
+    - URL
+
+    For every article, produce:
+
+    1. Headline Summary
+       - No more than 280 characters
+       - State the main development
+       - Include numbers only when supported by the supplied evidence
+
+    2. Executive Summary
+       - Approximately 100 to 150 words
+       - Explain what happened, who was involved, and the immediate importance
+
+    3. Detailed Summary
+       - Approximately 200 to 300 words
+       - Explain the supported context, major facts, perspectives, and
+         implications
+
+    Clearly identify uncertainty, allegations, disputed facts, estimates, or
+    developing information. Do not turn uncertain claims into confirmed facts.
+
+    Never invent a quotation, statistic, person, event, date, source, or URL.
+
+  expected_output: >
+    A markdown document with this structure:
+
+    # News Summaries: {topic}
+
+    **Summary Overview**
+    - Articles processed:
+    - Summary date:
+
+    ---
+
+    ## Article 1: [Original headline]
+
+    **Source:** [Publisher]
+    **Date:** [Publication date]
+    **Original URL:** [Exact URL]
+
+    ### Headline Summary
+
+    [Maximum 280 characters]
+
+    ### Executive Summary
+
+    [Approximately 100 to 150 words]
+
+    ### Detailed Summary
+
+    [Approximately 200 to 300 words]
+
+    ### Key Supported Facts
+
+    - [Supported fact]
+    - [Supported fact]
+    - [Supported fact]
+
+    ### Uncertainty or Limitations
+
+    - [Uncertainty, or "None identified in the supplied evidence"]
+
+    ---
+
+    Repeat for every accepted article.
+
+  agent: summarizer_agent
+  markdown: true
+  output_file: output/summary.md
+  create_directory: true
+
+final_report_assembly_task:
+  description: >
+    Create a publication-ready news briefing about {topic} using only the
+    summaries supplied by the summarization task.
+
+    Editorial requirements:
+
+    1. Select the most consequential development as the lead story.
+
+    2. Combine or group summaries that describe the same underlying event.
+
+    3. Remove repeated facts and avoid repeating the same background in
+       multiple sections.
+
+    4. Preserve every source name and URL exactly as supplied.
+
+    5. Attribute important claims to their publishers.
+
+    6. Clearly separate:
+       - Confirmed reporting
+       - Developing information
+       - Analysis
+       - Future possibilities
+
+    7. Explain why the developments matter, but do not present speculation as
+       fact.
+
+    8. Do not introduce any new people, events, quotations, statistics,
+       publications, dates, or URLs.
+
+    9. When the prior task contains no qualifying articles, produce a brief
+       report explaining that insufficient verified material was collected.
+
+  expected_output: >
+    A markdown document with this structure:
+
+    # Daily News Briefing: {topic}
+
+    **Date:** [Current date]
+    **Stories Covered:** [Number]
+
+    ## Executive Summary
+
+    [A concise overview of the most significant verified developments.]
+
+    ---
+
+    ## Lead Story
+
+    ### [Headline]
+
+    [Clear account of the development, supported context, and significance.]
+
+    **Source:** [Publisher]
+    **Read more:** [Article link](Exact URL)
+
+    ---
+
+    ## Additional Developments
+
+    ### [Headline]
+
+    [Concise summary and relevance.]
+
+    **Source:** [Publisher]
+    **Read more:** [Article link](Exact URL)
+
+    ---
+
+    Repeat for additional distinct developments.
+
+    ## Editor's Analysis
+
+    ### Key Themes
+
+    - [Theme]
+    - [Theme]
+
+    ### Why It Matters
+
+    [Evidence-based analysis clearly separated from confirmed reporting.]
+
+    ### What to Watch
+
+    [Future developments or uncertainties clearly labeled as such.]
+
+    ---
+
+    ## Sources
+
+    - [Publisher — headline](Exact URL)
+
+  agent: curator_agent
+  markdown: true
+  output_file: output/final_report.md
+  create_directory: true
